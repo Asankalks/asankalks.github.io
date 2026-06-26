@@ -1,0 +1,748 @@
+<!DOCTYPE html>
+<html lang="en" class="h-full bg-slate-950 text-slate-100">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SaaS & Startup Metrics Lab</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        brand: {
+                            50: '#f0fdf4',
+                            100: '#dcfce7',
+                            500: '#22c55e',
+                            600: '#16a34a',
+                            700: '#15803d',
+                            900: '#14532d',
+                            950: '#052e16',
+                        },
+                        dark: {
+                            800: '#1e293b',
+                            850: '#131c2e',
+                            900: '#0f172a',
+                            950: '#020617',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap');
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+        }
+        /* Custom scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #020617;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #1e293b;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #334155;
+        }
+    </style>
+</head>
+<body class="h-full flex flex-col justify-between overflow-x-hidden">
+
+    <!-- Header Navigation -->
+    <header class="border-b border-slate-800 bg-dark-950/80 backdrop-blur-md sticky top-0 z-50 px-4 lg:px-8 py-4">
+        <div class="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4">
+            <div class="flex items-center gap-3">
+                <div class="p-2 bg-brand-500/10 text-brand-500 rounded-xl border border-brand-500/20">
+                    <i data-lucide="presentation" class="w-6 h-6"></i>
+                </div>
+                <div>
+                    <h1 class="font-bold text-xl tracking-tight text-white flex items-center gap-2">
+                        Startup Metrics <span class="text-xs bg-brand-500/20 text-brand-500 px-2 py-0.5 rounded-full font-semibold border border-brand-500/30">LAB</span>
+                    </h1>
+                    <p class="text-xs text-slate-400">Evaluate your business viability & returns</p>
+                </div>
+            </div>
+            <!-- Tabs Menu -->
+            <nav class="flex p-1 bg-slate-900 rounded-xl border border-slate-800 w-full sm:w-auto">
+                <button onclick="switchTab('investment')" id="btn-investment" class="tab-btn flex-1 sm:flex-initial flex items-center justify-center gap-2 px-4 py-2 text-sm font-medium rounded-lg transition-all duration-200 bg-brand-600 text-white shadow-lg shadow-brand-600/15">
+                    <i data-lucide="trending-up" class="w-4 h-4"></i> Investment (ROI/CAGR)
+                </button>
+                <button onclick="switchTab('unit-economics')" id="btn-unit-economics" class="tab-btn flex-1 sm:flex-initial flex items-center justify-center gap-2 px-4 py-2 text-sm font-medium rounded-lg transition-all duration-200 text-slate-400 hover:text-white">
+                    <i data-lucide="users" class="w-4 h-4"></i> Unit Economics (LTV:CAC)
+                </button>
+                <button onclick="switchTab('runway')" id="btn-runway" class="tab-btn flex-1 sm:flex-initial flex items-center justify-center gap-2 px-4 py-2 text-sm font-medium rounded-lg transition-all duration-200 text-slate-400 hover:text-white">
+                    <i data-lucide="hourglass" class="w-4 h-4"></i> Cash Runway
+                </button>
+            </nav>
+        </div>
+    </header>
+
+    <main class="flex-grow max-w-7xl w-full mx-auto px-4 lg:px-8 py-8">
+        
+        <!-- ================= TAB 1: INVESTMENT CALCULATOR ================= -->
+        <div id="tab-investment" class="tab-content grid grid-cols-1 lg:grid-cols-12 gap-8 active">
+            <!-- Left inputs panel -->
+            <div class="lg:col-span-5 bg-dark-850 border border-slate-800 rounded-2xl p-6 lg:p-8 shadow-xl relative overflow-hidden">
+                <div class="absolute top-0 left-0 w-full h-1.5 bg-gradient-to-r from-emerald-500 to-teal-500"></div>
+                <h3 class="text-lg font-bold text-white mb-6 flex items-center gap-2">
+                    <i data-lucide="sliders-horizontal" class="text-brand-500 w-5 h-5"></i>
+                    Input Parameters
+                </h3>
+                
+                <div class="space-y-6">
+                    <div>
+                        <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2">Initial Capital Outlay ($)</label>
+                        <div class="relative rounded-lg shadow-sm">
+                            <div class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3">
+                                <span class="text-slate-500 sm:text-sm">$</span>
+                            </div>
+                            <input type="number" id="inv-initial" value="10000" min="100" class="block w-full rounded-xl border border-slate-700 bg-slate-900/50 py-3 pl-8 pr-4 text-white focus:border-brand-500 focus:ring-1 focus:ring-brand-500 outline-none transition-all" placeholder="0.00" oninput="calculateInvestment()">
+                        </div>
+                        <p class="text-[11px] text-slate-500 mt-1">The initial cash value invested into the asset or venture.</p>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2">Estimated Ending Value ($)</label>
+                        <div class="relative rounded-lg shadow-sm">
+                            <div class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3">
+                                <span class="text-slate-500 sm:text-sm">$</span>
+                            </div>
+                            <input type="number" id="inv-final" value="15000" min="100" class="block w-full rounded-xl border border-slate-700 bg-slate-900/50 py-3 pl-8 pr-4 text-white focus:border-brand-500 focus:ring-1 focus:ring-brand-500 outline-none transition-all" placeholder="0.00" oninput="calculateInvestment()">
+                        </div>
+                        <p class="text-[11px] text-slate-500 mt-1">The total worth of the investment at the end of the duration.</p>
+                    </div>
+
+                    <div>
+                        <div class="flex justify-between items-center mb-2">
+                            <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400">Time Duration (Years)</label>
+                            <span id="inv-years-val" class="text-xs font-bold text-brand-400 px-2.5 py-0.5 rounded-full bg-brand-500/10 border border-brand-500/20">3 Years</span>
+                        </div>
+                        <input type="range" id="inv-years" min="1" max="15" value="3" step="0.5" class="w-full accent-brand-500 bg-slate-800 rounded-lg appearance-none h-2 cursor-pointer" oninput="updateYearsValue(this.value)">
+                        <div class="flex justify-between text-[10px] text-slate-500 mt-1">
+                            <span>1 Year</span>
+                            <span>8 Years</span>
+                            <span>15 Years</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="mt-8 pt-6 border-t border-slate-800">
+                    <div class="bg-blue-500/5 border border-blue-500/15 rounded-xl p-4 text-xs text-slate-400 leading-relaxed flex gap-3">
+                        <i data-lucide="info" class="w-5 h-5 text-blue-400 shrink-0 mt-0.5"></i>
+                        <div>
+                            <strong class="text-white block mb-0.5">Why compound growth matters?</strong>
+                            While plain ROI measures overall raw gain, CAGR (Compound Annual Growth Rate) demonstrates the annual compound rate required to reach your target ending value over time.
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right results panel -->
+            <div class="lg:col-span-7 flex flex-col gap-6">
+                <!-- Large Stats Grid -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <!-- Net Gain -->
+                    <div class="bg-dark-850 border border-slate-800 rounded-xl p-6 relative overflow-hidden">
+                        <div class="flex items-center justify-between mb-4">
+                            <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Net Profit</span>
+                            <div class="p-2 bg-emerald-500/10 text-emerald-400 rounded-lg">
+                                <i data-lucide="wallet" class="w-5 h-5"></i>
+                            </div>
+                        </div>
+                        <div class="text-3xl font-extrabold text-white tracking-tight" id="out-net-profit">$0.00</div>
+                        <p class="text-xs text-slate-400 mt-2">Absolute dollar increase of the assets.</p>
+                    </div>
+
+                    <!-- Simple ROI -->
+                    <div class="bg-dark-850 border border-slate-800 rounded-xl p-6 relative overflow-hidden">
+                        <div class="flex items-center justify-between mb-4">
+                            <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Total Return (ROI)</span>
+                            <div class="p-2 bg-blue-500/10 text-blue-400 rounded-lg">
+                                <i data-lucide="percentage" class="w-5 h-5"></i>
+                            </div>
+                        </div>
+                        <div class="text-3xl font-extrabold text-white tracking-tight" id="out-total-roi">0.00%</div>
+                        <p class="text-xs text-slate-400 mt-2">Overall raw yield on original investment.</p>
+                    </div>
+
+                    <!-- Annualized ROI (CAGR) -->
+                    <div class="bg-dark-850 border border-slate-800 rounded-xl p-6 relative overflow-hidden sm:col-span-2 border-l-4 border-l-brand-500">
+                        <div class="flex items-center justify-between mb-4">
+                            <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Annualized ROI (CAGR)</span>
+                            <div class="p-2 bg-brand-500/10 text-brand-500 rounded-lg">
+                                <i data-lucide="flame" class="w-5 h-5"></i>
+                            </div>
+                        </div>
+                        <div class="text-4xl font-black text-brand-400 tracking-tight" id="out-annualized-roi">0.00%</div>
+                        <p class="text-xs text-slate-400 mt-2">The smoothed compound annual growth rate of your capital.</p>
+                    </div>
+                </div>
+
+                <!-- Chart Box -->
+                <div class="bg-dark-850 border border-slate-800 rounded-2xl p-6 shadow-xl flex-grow flex flex-col justify-between">
+                    <h4 class="text-sm font-bold text-white mb-4 flex items-center gap-2">
+                        <i data-lucide="area-chart" class="text-brand-500 w-4 h-4"></i>
+                        Compounding Growth Path (Year by Year)
+                    </h4>
+                    <div class="relative w-full h-64 lg:h-72">
+                        <canvas id="investmentChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+
+        <!-- ================= TAB 2: UNIT ECONOMICS (LTV:CAC) ================= -->
+        <div id="tab-unit-economics" class="tab-content grid grid-cols-1 lg:grid-cols-12 gap-8 hidden">
+            <!-- Left inputs panel -->
+            <div class="lg:col-span-5 bg-dark-850 border border-slate-800 rounded-2xl p-6 lg:p-8 shadow-xl relative overflow-hidden">
+                <div class="absolute top-0 left-0 w-full h-1.5 bg-gradient-to-r from-blue-500 to-indigo-500"></div>
+                <h3 class="text-lg font-bold text-white mb-6 flex items-center gap-2">
+                    <i data-lucide="sliders-horizontal" class="text-blue-400 w-5 h-5"></i>
+                    Input Parameters
+                </h3>
+
+                <div class="space-y-6">
+                    <div class="bg-slate-900/40 p-4 rounded-xl border border-slate-800">
+                        <span class="text-xs font-bold text-blue-400 uppercase tracking-widest block mb-4">1. Lifetime Value (LTV) Inputs</span>
+                        <div class="space-y-4">
+                            <div>
+                                <label class="block text-xs font-medium text-slate-400 mb-1">Avg. Purchase Ticket Value ($)</label>
+                                <div class="relative rounded-lg shadow-sm">
+                                    <div class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3">
+                                        <span class="text-slate-500 text-xs">$</span>
+                                    </div>
+                                    <input type="number" id="ue-ticket" value="50" min="1" class="block w-full rounded-xl border border-slate-700 bg-slate-900/50 py-2.5 pl-8 pr-4 text-sm text-white focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none transition-all" oninput="calculateUnitEconomics()">
+                                </div>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-medium text-slate-400 mb-1">Purchase Frequency (Per Year)</label>
+                                <input type="number" id="ue-freq" value="12" min="1" class="block w-full rounded-xl border border-slate-700 bg-slate-900/50 py-2.5 px-4 text-sm text-white focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none transition-all" oninput="calculateUnitEconomics()">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-medium text-slate-400 mb-1">Customer Lifespan (Years)</label>
+                                <input type="number" id="ue-lifespan" value="3" min="1" class="block w-full rounded-xl border border-slate-700 bg-slate-900/50 py-2.5 px-4 text-sm text-white focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none transition-all" oninput="calculateUnitEconomics()">
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="bg-slate-900/40 p-4 rounded-xl border border-slate-800">
+                        <span class="text-xs font-bold text-indigo-400 uppercase tracking-widest block mb-4">2. Acquisition Cost (CAC) Inputs</span>
+                        <div class="space-y-4">
+                            <div>
+                                <label class="block text-xs font-medium text-slate-400 mb-1">Sales & Marketing Budget ($)</label>
+                                <div class="relative rounded-lg shadow-sm">
+                                    <div class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3">
+                                        <span class="text-slate-500 text-xs">$</span>
+                                    </div>
+                                    <input type="number" id="ue-budget" value="5000" min="1" class="block w-full rounded-xl border border-slate-700 bg-slate-900/50 py-2.5 pl-8 pr-4 text-sm text-white focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none transition-all" oninput="calculateUnitEconomics()">
+                                </div>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-medium text-slate-400 mb-1">New Customers Acquired</label>
+                                <input type="number" id="ue-acquired" value="125" min="1" class="block w-full rounded-xl border border-slate-700 bg-slate-900/50 py-2.5 px-4 text-sm text-white focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none transition-all" oninput="calculateUnitEconomics()">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right results panel -->
+            <div class="lg:col-span-7 flex flex-col gap-6">
+                <!-- Large Stats Grid -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <!-- Customer Lifetime Value -->
+                    <div class="bg-dark-850 border border-slate-800 rounded-xl p-6 relative overflow-hidden">
+                        <div class="flex items-center justify-between mb-2">
+                            <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Lifetime Value (LTV)</span>
+                            <div class="p-2 bg-emerald-500/10 text-emerald-400 rounded-lg">
+                                <i data-lucide="gift" class="w-5 h-5"></i>
+                            </div>
+                        </div>
+                        <div class="text-3xl font-extrabold text-white tracking-tight" id="out-ltv">$0.00</div>
+                        <p class="text-xs text-slate-400 mt-2">Gross revenue earned per user over lifecycle.</p>
+                    </div>
+
+                    <!-- Customer Acquisition Cost -->
+                    <div class="bg-dark-850 border border-slate-800 rounded-xl p-6 relative overflow-hidden">
+                        <div class="flex items-center justify-between mb-2">
+                            <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Acquisition Cost (CAC)</span>
+                            <div class="p-2 bg-rose-500/10 text-rose-400 rounded-lg">
+                                <i data-lucide="user-plus" class="w-5 h-5"></i>
+                            </div>
+                        </div>
+                        <div class="text-3xl font-extrabold text-white tracking-tight" id="out-cac">$0.00</div>
+                        <p class="text-xs text-slate-400 mt-2">Avg. dollar cost to acquire a single customer.</p>
+                    </div>
+
+                    <!-- Ratio Status Indicator -->
+                    <div class="bg-dark-850 border border-slate-800 rounded-xl p-6 relative overflow-hidden sm:col-span-2 flex flex-col md:flex-row items-center justify-between gap-6">
+                        <div class="space-y-2 text-center md:text-left">
+                            <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">LTV : CAC Ratio (Viability)</span>
+                            <div class="text-5xl font-black text-white tracking-tight" id="out-ratio">1.0x</div>
+                            <span id="ratio-badge" class="inline-block mt-2 text-xs font-bold px-3 py-1 rounded-full border">
+                                Unviable
+                            </span>
+                        </div>
+                        <!-- Color status block -->
+                        <div class="flex-grow w-full md:max-w-md bg-slate-900 border border-slate-800 rounded-xl p-4">
+                            <div class="flex justify-between text-xs text-slate-400 mb-2">
+                                <span>Unviable (&lt;1x)</span>
+                                <span>Ideal (3x - 5x)</span>
+                                <span>Excellent (5x+)</span>
+                            </div>
+                            <div class="w-full bg-slate-800 rounded-full h-3 overflow-hidden flex">
+                                <div id="ratio-progress-red" class="h-full bg-rose-500" style="width: 20%"></div>
+                                <div id="ratio-progress-yellow" class="h-full bg-amber-500" style="width: 40%"></div>
+                                <div id="ratio-progress-green" class="h-full bg-emerald-500" style="width: 40%"></div>
+                            </div>
+                            <p class="text-[11px] text-slate-500 mt-3 text-center md:text-left" id="ratio-explanation">
+                                Redefine pricing, reduce marketing spend, or boost user retention to reach a healthy ratio.
+                            </p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Comparison bar Chart -->
+                <div class="bg-dark-850 border border-slate-800 rounded-2xl p-6 shadow-xl flex-grow flex flex-col justify-between">
+                    <h4 class="text-sm font-bold text-white mb-4 flex items-center gap-2">
+                        <i data-lucide="bar-chart-3" class="text-blue-400 w-4 h-4"></i>
+                        CAC vs. Total LTV Profit Margin Comparison
+                    </h4>
+                    <div class="relative w-full h-60">
+                        <canvas id="ueChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+
+        <!-- ================= TAB 3: RUNWAY ================= -->
+        <div id="tab-runway" class="tab-content grid grid-cols-1 lg:grid-cols-12 gap-8 hidden">
+            <!-- Left inputs panel -->
+            <div class="lg:col-span-5 bg-dark-850 border border-slate-800 rounded-2xl p-6 lg:p-8 shadow-xl relative overflow-hidden">
+                <div class="absolute top-0 left-0 w-full h-1.5 bg-gradient-to-r from-purple-500 to-pink-500"></div>
+                <h3 class="text-lg font-bold text-white mb-6 flex items-center gap-2">
+                    <i data-lucide="sliders-horizontal" class="text-purple-400 w-5 h-5"></i>
+                    Input Parameters
+                </h3>
+
+                <div class="space-y-6">
+                    <div>
+                        <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2">Available Cash Pool ($)</label>
+                        <div class="relative rounded-lg shadow-sm">
+                            <div class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3">
+                                <span class="text-slate-500 sm:text-sm">$</span>
+                            </div>
+                            <input type="number" id="run-cash" value="150000" min="0" class="block w-full rounded-xl border border-slate-700 bg-slate-900/50 py-3 pl-8 pr-4 text-white focus:border-purple-500 focus:ring-1 focus:ring-purple-500 outline-none transition-all" placeholder="0.00" oninput="calculateRunway()">
+                        </div>
+                        <p class="text-[11px] text-slate-500 mt-1">Total current cash available in the bank accounts.</p>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2">Monthly Gross Revenue ($)</label>
+                        <div class="relative rounded-lg shadow-sm">
+                            <div class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3">
+                                <span class="text-slate-500 sm:text-sm">$</span>
+                            </div>
+                            <input type="number" id="run-revenue" value="12000" min="0" class="block w-full rounded-xl border border-slate-700 bg-slate-900/50 py-3 pl-8 pr-4 text-white focus:border-purple-500 focus:ring-1 focus:ring-purple-500 outline-none transition-all" placeholder="0.00" oninput="calculateRunway()">
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2">Monthly Gross Expenses ($)</label>
+                        <div class="relative rounded-lg shadow-sm">
+                            <div class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3">
+                                <span class="text-slate-500 sm:text-sm">$</span>
+                            </div>
+                            <input type="number" id="run-expenses" value="25000" min="0" class="block w-full rounded-xl border border-slate-700 bg-slate-900/50 py-3 pl-8 pr-4 text-white focus:border-purple-500 focus:ring-1 focus:ring-purple-500 outline-none transition-all" placeholder="0.00" oninput="calculateRunway()">
+                        </div>
+                    </div>
+                </div>
+
+                <div class="mt-8 pt-6 border-t border-slate-800">
+                    <div class="bg-purple-500/5 border border-purple-500/15 rounded-xl p-4 text-xs text-slate-400 leading-relaxed flex gap-3">
+                        <i data-lucide="clock" class="w-5 h-5 text-purple-400 shrink-0 mt-0.5"></i>
+                        <div>
+                            <strong class="text-white block mb-0.5">What is runway?</strong>
+                            It represents how many months your startup can continue operating at the current net-negative burn rate before running out of money.
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right results panel -->
+            <div class="lg:col-span-7 flex flex-col gap-6">
+                <!-- Large Stats Grid -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <!-- Net Cash Burn -->
+                    <div class="bg-dark-850 border border-slate-800 rounded-xl p-6 relative overflow-hidden">
+                        <div class="flex items-center justify-between mb-2">
+                            <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Net Monthly Burn</span>
+                            <div class="p-2 bg-rose-500/10 text-rose-400 rounded-lg">
+                                <i data-lucide="trending-down" class="w-5 h-5"></i>
+                            </div>
+                        </div>
+                        <div class="text-3xl font-extrabold text-white tracking-tight" id="out-burn-rate">$0.00</div>
+                        <p class="text-xs text-slate-400 mt-2">Cash consumed monthly to keep running.</p>
+                    </div>
+
+                    <!-- Runway in Months -->
+                    <div class="bg-dark-850 border border-slate-800 rounded-xl p-6 relative overflow-hidden border-l-4 border-l-purple-500">
+                        <div class="flex items-center justify-between mb-2">
+                            <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Runway Lifetime</span>
+                            <div class="p-2 bg-purple-500/10 text-purple-400 rounded-lg">
+                                <i data-lucide="hourglass" class="w-5 h-5"></i>
+                            </div>
+                        </div>
+                        <div class="text-3xl font-extrabold text-purple-400 tracking-tight" id="out-runway">0 Months</div>
+                        <p class="text-xs text-slate-400 mt-2">Estimated lifespan before capital dryout.</p>
+                    </div>
+                </div>
+
+                <!-- Depletion line chart -->
+                <div class="bg-dark-850 border border-slate-800 rounded-2xl p-6 shadow-xl flex-grow flex flex-col justify-between">
+                    <h4 class="text-sm font-bold text-white mb-4 flex items-center gap-2">
+                        <i data-lucide="line-chart" class="text-purple-400 w-4 h-4"></i>
+                        Monthly Cash Pool Depletion Path
+                    </h4>
+                    <div class="relative w-full h-64 lg:h-72">
+                        <canvas id="runwayChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="border-t border-slate-800 bg-dark-950 py-4 px-4 text-center text-xs text-slate-500">
+        <div class="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2">
+            <span>&copy; 2026 Startup Metrics Lab. Multi-Metric Dashboard Calculator.</span>
+            <span class="flex items-center gap-1">Made with <i data-lucide="heart" class="w-3 h-3 text-red-500 fill-red-500"></i> for prospective founders.</span>
+        </div>
+    </footer>
+
+    <!-- JavaScript Controllers -->
+    <script>
+        // Global variables for Chart instances
+        let investmentChartInstance = null;
+        let ueChartInstance = null;
+        let runwayChartInstance = null;
+
+        // Document initialization
+        window.addEventListener('load', () => {
+            // Initialize Lucide icons
+            lucide.createIcons();
+            
+            // Execute default calculations on load
+            calculateInvestment();
+            calculateUnitEconomics();
+            calculateRunway();
+        });
+
+        // Tab Switcher
+        function switchTab(tabId) {
+            // Hide all contents
+            document.querySelectorAll('.tab-content').forEach(el => {
+                el.classList.add('hidden');
+                el.classList.remove('grid', 'active');
+            });
+            // Deactivate all buttons
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                btn.classList.remove('bg-brand-600', 'text-white', 'shadow-lg', 'shadow-brand-600/15');
+                btn.classList.add('text-slate-400', 'hover:text-white');
+            });
+
+            // Show target content
+            const targetContent = document.getElementById(`tab-${tabId}`);
+            targetContent.classList.remove('hidden');
+            targetContent.classList.add('grid', 'active');
+
+            // Activate target button
+            const targetBtn = document.getElementById(`btn-${tabId}`);
+            targetBtn.classList.add('bg-brand-600', 'text-white', 'shadow-lg', 'shadow-brand-600/15');
+            targetBtn.classList.remove('text-slate-400', 'hover:text-white');
+
+            // Force recalculate or re-render associated charts
+            setTimeout(() => {
+                if (tabId === 'investment') calculateInvestment();
+                else if (tabId === 'unit-economics') calculateUnitEconomics();
+                else if (tabId === 'runway') calculateRunway();
+            }, 100);
+        }
+
+        // Helper UI function to format numbers smoothly
+        function formatUSD(num) {
+            return new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 }).format(num);
+        }
+
+        // Real-time Slider Value updates
+        function updateYearsValue(val) {
+            document.getElementById('inv-years-val').innerText = `${val} Years`;
+            calculateInvestment();
+        }
+
+        // ================= TAB 1: INVESTMENT CALCULATOR ALGORITHMS =================
+        function calculateInvestment() {
+            const initial = parseFloat(document.getElementById('inv-initial').value) || 0;
+            const final = parseFloat(document.getElementById('inv-final').value) || 0;
+            const years = parseFloat(document.getElementById('inv-years').value) || 1;
+
+            if (initial <= 0) return;
+
+            const netProfit = final - initial;
+            const totalRoi = (netProfit / initial) * 100;
+            
+            // CAGR Formula: (Ending/Beginning)^(1/Years) - 1
+            const cagr = (Math.pow((final / initial), (1 / years)) - 1) * 100;
+
+            // Output Text
+            document.getElementById('out-net-profit').innerText = formatUSD(netProfit);
+            document.getElementById('out-total-roi').innerText = `${totalRoi.toFixed(2)}%`;
+            document.getElementById('out-annualized-roi').innerText = isNaN(cagr) || !isFinite(cagr) ? '0.00%' : `${cagr.toFixed(2)}%`;
+
+            // Draw/Update Chart showing year-by-year growth curves
+            renderInvestmentChart(initial, final, years, cagr);
+        }
+
+        function renderInvestmentChart(initial, final, years, cagr) {
+            const ctx = document.getElementById('investmentChart').getContext('2d');
+            const yearsArr = [];
+            const valueArr = [];
+            
+            // Calculate compounding intervals (max 15 nodes)
+            const step = Math.max(0.5, years / 10);
+            for (let i = 0; i <= years; i = parseFloat((i + step).toFixed(2))) {
+                yearsArr.push(`Yr ${i}`);
+                const compoundedValue = initial * Math.pow((1 + (cagr/100)), i);
+                valueArr.push(compoundedValue.toFixed(2));
+                if (i === years) break;
+            }
+            // Ensure endpoint year is perfectly captured
+            if (parseFloat(yearsArr[yearsArr.length-1].replace('Yr ', '')) !== years) {
+                yearsArr.push(`Yr ${years}`);
+                valueArr.push(final.toFixed(2));
+            }
+
+            if (investmentChartInstance) {
+                investmentChartInstance.destroy();
+            }
+
+            investmentChartInstance = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: yearsArr,
+                    datasets: [{
+                        label: 'Compounding Investment Curve ($)',
+                        data: valueArr,
+                        borderColor: '#22c55e',
+                        backgroundColor: 'rgba(34, 197, 94, 0.08)',
+                        fill: true,
+                        tension: 0.3,
+                        pointBackgroundColor: '#22c55e',
+                        borderWidth: 3
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false }
+                    },
+                    scales: {
+                        x: { grid: { color: 'rgba(255, 255, 255, 0.05)' }, ticks: { color: '#94a3b8' } },
+                        y: { grid: { color: 'rgba(255, 255, 255, 0.05)' }, ticks: { color: '#94a3b8' } }
+                    }
+                }
+            });
+        }
+
+        // ================= TAB 2: UNIT ECONOMICS ALGORITHMS =================
+        function calculateUnitEconomics() {
+            const ticketValue = parseFloat(document.getElementById('ue-ticket').value) || 0;
+            const frequency = parseFloat(document.getElementById('ue-freq').value) || 0;
+            const lifespan = parseFloat(document.getElementById('ue-lifespan').value) || 0;
+            
+            const budget = parseFloat(document.getElementById('ue-budget').value) || 0;
+            const acquired = parseFloat(document.getElementById('ue-acquired').value) || 1;
+
+            // LTV = ticket * frequency * lifespan
+            const ltv = ticketValue * frequency * lifespan;
+            
+            // CAC = budget / acquired
+            const cac = budget / acquired;
+            
+            const ratio = cac > 0 ? (ltv / cac) : 0;
+
+            document.getElementById('out-ltv').innerText = formatUSD(ltv);
+            document.getElementById('out-cac').innerText = formatUSD(cac);
+            document.getElementById('out-ratio').innerText = `${ratio.toFixed(1)}x`;
+
+            // Adjust Progress bar UI
+            updateRatioUI(ratio);
+
+            // Render dynamic Chart comparing LTV Margin against CAC Cost
+            renderUnitEconomicsChart(ltv, cac);
+        }
+
+        function updateRatioUI(ratio) {
+            const badge = document.getElementById('ratio-badge');
+            const explanation = document.getElementById('ratio-explanation');
+            
+            // Default reset
+            badge.className = "inline-block mt-2 text-xs font-bold px-3 py-1 rounded-full border";
+
+            if (ratio < 1) {
+                badge.innerText = "Unviable & High Risk 🛑";
+                badge.classList.add('bg-rose-500/10', 'text-rose-400', 'border-rose-500/30');
+                explanation.innerText = "Crucial Alert: You are losing money on acquiring every single user. Increase pricing or decrease target CAC dramatically.";
+            } else if (ratio >= 1 && ratio < 3) {
+                badge.innerText = "Borderline / Low Health ⚠️";
+                badge.classList.add('bg-amber-500/10', 'text-amber-400', 'border-amber-500/30');
+                explanation.innerText = "Moderate viability. Most startups require at least a 3x ratio to cover payroll, technology stack costs, and overhead.";
+            } else if (ratio >= 3 && ratio < 5) {
+                badge.innerText = "Healthy / Venture Ready ✅";
+                badge.classList.add('bg-emerald-500/10', 'text-emerald-400', 'border-emerald-500/30');
+                explanation.innerText = "Excellent startup economics! This model is highly efficient. Ready to scale and secure funding.";
+            } else {
+                badge.innerText = "Exceptional Performance 🚀";
+                badge.classList.add('bg-blue-500/10', 'text-blue-400', 'border-blue-500/30');
+                explanation.innerText = "Phenomenal! Your LTV dwarfs acquisition costs. Accelerate marketing spend as rapidly as possible.";
+            }
+        }
+
+        function renderUnitEconomicsChart(ltv, cac) {
+            const ctx = document.getElementById('ueChart').getContext('2d');
+            
+            if (ueChartInstance) {
+                ueChartInstance.destroy();
+            }
+
+            ueChartInstance = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: ['Acquisition Cost (CAC)', 'Total Lifetime Value (LTV)', 'LTV Net Profit'],
+                    datasets: [{
+                        data: [cac.toFixed(2), ltv.toFixed(2), Math.max(0, ltv - cac).toFixed(2)],
+                        backgroundColor: [
+                            'rgba(244, 63, 94, 0.85)',  // Rose 500
+                            'rgba(59, 130, 246, 0.85)',  // Blue 500
+                            'rgba(16, 185, 129, 0.85)'   // Emerald 500
+                        ],
+                        borderRadius: 8,
+                        borderWidth: 1,
+                        borderColor: 'rgba(255, 255, 255, 0.1)'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false }
+                    },
+                    scales: {
+                        x: { grid: { display: false }, ticks: { color: '#94a3b8' } },
+                        y: { grid: { color: 'rgba(255, 255, 255, 0.05)' }, ticks: { color: '#94a3b8' } }
+                    }
+                }
+            });
+        }
+
+        // ================= TAB 3: CASH RUNWAY ALGORITHMS =================
+        function calculateRunway() {
+            const cash = parseFloat(document.getElementById('run-cash').value) || 0;
+            const revenue = parseFloat(document.getElementById('run-revenue').value) || 0;
+            const expenses = parseFloat(document.getElementById('run-expenses').value) || 0;
+
+            const netBurn = expenses - revenue;
+
+            if (netBurn <= 0) {
+                document.getElementById('out-burn-rate').innerText = "N/A (Profitable)";
+                document.getElementById('out-burn-rate').className = "text-3xl font-extrabold text-emerald-400 tracking-tight";
+                document.getElementById('out-runway').innerText = "Infinite Runway ✨";
+                document.getElementById('out-runway').className = "text-3xl font-extrabold text-emerald-400 tracking-tight";
+                renderRunwayChart(cash, 0); // No depletion
+                return;
+            }
+
+            const runwayMonths = cash / netBurn;
+
+            document.getElementById('out-burn-rate').innerText = formatUSD(netBurn);
+            document.getElementById('out-burn-rate').className = "text-3xl font-extrabold text-rose-400 tracking-tight";
+            
+            const roundedRunway = runwayMonths.toFixed(1);
+            document.getElementById('out-runway').innerText = `${roundedRunway} Months`;
+            
+            // Adjust warning colors based on runway length
+            if (runwayMonths <= 3) {
+                document.getElementById('out-runway').className = "text-3xl font-extrabold text-rose-500 tracking-tight";
+            } else if (runwayMonths <= 6) {
+                document.getElementById('out-runway').className = "text-3xl font-extrabold text-amber-500 tracking-tight";
+            } else {
+                document.getElementById('out-runway').className = "text-3xl font-extrabold text-purple-400 tracking-tight";
+            }
+
+            renderRunwayChart(cash, netBurn);
+        }
+
+        function renderRunwayChart(cash, burn) {
+            const ctx = document.getElementById('runwayChart').getContext('2d');
+            const monthsArr = [];
+            const cashTrace = [];
+
+            const monthsToShow = burn > 0 ? Math.ceil(cash / burn) : 12;
+            const interval = Math.max(1, Math.ceil(monthsToShow / 10)); // limit chart points to ~10 for readability
+
+            for (let m = 0; m <= monthsToShow; m += interval) {
+                monthsArr.push(`Month ${m}`);
+                const remaining = Math.max(0, cash - (burn * m));
+                cashTrace.push(remaining.toFixed(2));
+                if (remaining <= 0) break;
+            }
+
+            if (runwayChartInstance) {
+                runwayChartInstance.destroy();
+            }
+
+            runwayChartInstance = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: monthsArr,
+                    datasets: [{
+                        label: 'Cash Reserves Balance ($)',
+                        data: cashTrace,
+                        borderColor: '#a855f7', // Purple 500
+                        backgroundColor: 'rgba(168, 85, 247, 0.08)',
+                        fill: true,
+                        tension: 0.2,
+                        pointBackgroundColor: '#a855f7',
+                        borderWidth: 3
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false }
+                    },
+                    scales: {
+                        x: { grid: { color: 'rgba(255, 255, 255, 0.05)' }, ticks: { color: '#94a3b8' } },
+                        y: { grid: { color: 'rgba(255, 255, 255, 0.05)' }, ticks: { color: '#94a3b8' } }
+                    }
+                }
+            });
+        }
+    </script>
+</body>
+</html>
